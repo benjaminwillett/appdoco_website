@@ -317,8 +317,9 @@ def test_gallery_has_one_preview_per_section():
     titles = re.findall(r'<figure class="shot-card">\s*<h3>([^<]+)</h3>', page)
     assert titles == ["Controllers and load balancing", "Certificates and TLS", "Remote access gateways",
                       "Web application firewall", "Cloud gateways and Kubernetes ingress", "Application dependency mapping"]
-    # The previews are illustrative layouts, and the page says so beside them.
-    assert "Reporting capabilities are in development." in page
+    # The sample pages use synthetic data, and the page says so beside them. The product is presented as live.
+    assert "Sample pages for the fictional Riverside Technology Group, using synthetic data." in page
+    assert "in development" not in page.lower()
 
 
 # ------------------------------------------------------------------ anonymisation of published files
