@@ -5,7 +5,7 @@
         --clear-untrusted-proxy-headers wsgi:app          (one command line)
 
 waitress removes X-Forwarded-* headers from untrusted peers, so behind a reverse proxy
-the --trusted-proxy flags are required (with APPOPTY_TRUST_PROXY=1) for HTTPS detection
+the --trusted-proxy flags are required (with APPDOCO_TRUST_PROXY=1) for HTTPS detection
 and the per-visitor rate limit. Use a single waitress process: the rate limit is in memory.
 """
 import logging
@@ -18,10 +18,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 _problems = production_problems(env_config())
 if _problems:
     for p in _problems:
-        logging.getLogger("appopty_site").error("configuration: %s", p)
-    sys.exit("Appopty site: refusing to start with an unsafe configuration (see the log above).")
+        logging.getLogger("appdoco_site").error("configuration: %s", p)
+    sys.exit("AppDoco site: refusing to start with an unsafe configuration (see the log above).")
 
 app = create_app()
 if not env_config()["SMTP_HOST"]:
-    logging.getLogger("appopty_site").warning(
-        "APPOPTY_SMTP_HOST is not set: the enquiry form will tell visitors their message was not sent")
+    logging.getLogger("appdoco_site").warning(
+        "APPDOCO_SMTP_HOST is not set: the enquiry form will tell visitors their message was not sent")

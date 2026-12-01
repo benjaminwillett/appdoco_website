@@ -1,4 +1,4 @@
-"""Runs the real, unmodified Appopty engine over the synthetic evidence, in isolation.
+"""Runs the real, unmodified AppDoco engine over the synthetic evidence, in isolation.
 
 1. The product's code is copied from the checkout into an engine folder by an allowlist:
    Python source plus four named reference files. Customer data that the engine would
@@ -23,10 +23,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SITE_ROOT = HERE.parents[1]
-PLATFORM_SETTING = "APPOPTY_PLATFORM_ROOT"     # the Appopty platform checkout (read only)
-PYTHON_SETTING = "APPOPTY_PLATFORM_PYTHON"     # a Python with the platform's requirements
-WORK = Path(os.environ.get("APPOPTY_SYNTH_WORK") or
-            Path(os.environ.get("LOCALAPPDATA", Path.home())) / "AppoptySiteBuild" / "synthetic")
+PLATFORM_SETTING = "APPDOCO_PLATFORM_ROOT"     # the AppDoco platform checkout (read only)
+PYTHON_SETTING = "APPDOCO_PLATFORM_PYTHON"     # a Python with the platform's requirements
+WORK = Path(os.environ.get("APPDOCO_SYNTH_WORK") or
+            Path(os.environ.get("LOCALAPPDATA", Path.home())) / "AppDocoSiteBuild" / "synthetic")
 ENGINE = WORK / "engine"
 CUSTOMER = "Riverside Technology Group"
 
@@ -43,7 +43,7 @@ PLOTLY_LIBRARY = "_assets/plotly.min.js"
 REFERENCE_DATE = datetime(2026, 10, 20, 2, 0).timestamp()      # the evidence's collection date
 # Never present in the copy (checked after copying).
 FORBIDDEN = ["All_Sites", "Panorama", "known_hosts", "logs", "backups", "config", ".env", ".env.enc",
-             "*Customer_Portal_Data_Services*.csv", "*Device Schedule*", "company_logo.png", "appopty_site"]
+             "*Customer_Portal_Data_Services*.csv", "*Device Schedule*", "company_logo.png", "appdoco_site"]
 
 sys.path.insert(0, str(HERE))
 import network as N        # noqa: E402
@@ -54,10 +54,10 @@ def platform_root() -> Path:
     """The platform checkout the build reads: explicit, never a folder that happens to be nearby."""
     value = os.environ.get(PLATFORM_SETTING)
     if not value:
-        raise SystemExit(f"set {PLATFORM_SETTING} (or pass --platform) to the Appopty platform checkout")
+        raise SystemExit(f"set {PLATFORM_SETTING} (or pass --platform) to the AppDoco platform checkout")
     root = Path(value).resolve()
     if not (root / "appopty.py").is_file():
-        raise SystemExit(f"{PLATFORM_SETTING}={root}: not a Appopty platform checkout (no appopty.py)")
+        raise SystemExit(f"{PLATFORM_SETTING}={root}: not a AppDoco platform checkout (no appopty.py)")
     return root
 
 
@@ -119,19 +119,19 @@ def verify_engine_copy():
 
 def env() -> dict:
     # PYTHONPATH too: the engine uses the platform's own environment, and its evidence boundary refuses any other path.
-    e = {k: v for k, v in os.environ.items() if not k.startswith(("APPOPTY_", "ASBUILT_")) and k != "PYTHONPATH"}
+    e = {k: v for k, v in os.environ.items() if not k.startswith(("APPDOCO_", "ASBUILT_")) and k != "PYTHONPATH"}
     e.update({
-        "APPOPTY_ARTIFACT_ROOT": str(WORK / "artifacts"),
+        "APPDOCO_ARTIFACT_ROOT": str(WORK / "artifacts"),
         # Never this machine's configuration: a customer's conventions or WAN clouds must not reach the demo.
-        "APPOPTY_HOME": str(WORK / "home"),
-        "APPOPTY_NAMING_CONVENTIONS": "none",
-        "APPOPTY_CUSTOMER": CUSTOMER,
-        "APPOPTY_SITE_MAP": str(WORK / "site_map.json"),
-        "APPOPTY_WAN_EXPORT": str(WORK / "no-wan-export.csv"),     # does not exist: no WAN data
-        "APPOPTY_NO_ENV_FILES": "1",
+        "APPDOCO_HOME": str(WORK / "home"),
+        "APPDOCO_NAMING_CONVENTIONS": "none",
+        "APPDOCO_CUSTOMER": CUSTOMER,
+        "APPDOCO_SITE_MAP": str(WORK / "site_map.json"),
+        "APPDOCO_WAN_EXPORT": str(WORK / "no-wan-export.csv"),     # does not exist: no WAN data
+        "APPDOCO_NO_ENV_FILES": "1",
         "ASBUILT_PANORAMA": "offline",
-        "ASBUILT_LOGO": str(WORK / "appopty_logo.png"),
-        "ASBUILT_AUTHOR": "Appopty",
+        "ASBUILT_LOGO": str(WORK / "appdoco_logo.png"),
+        "ASBUILT_AUTHOR": "AppDoco",
         # The engine's explicit sample setting: the reports say on the cover, in every footer and in
         # their metadata that they are a public synthetic sample (never inferred from a name).
         "ASBUILT_PUBLICATION": "synthetic-sample",
@@ -321,7 +321,7 @@ def run_reports(sites=None) -> dict:
 def _run_report(site, out, root) -> Path:
     r = subprocess.run([platform_python(), "appopty.py", "report", "--site", site, "--output", str(out / site),
                         "--runs-dir", str(WORK / "runs"), "--json", str(WORK / f"report_run_{site}.json")],
-                       cwd=ENGINE, env={**env(), "APPOPTY_ARTIFACT_ROOT": root},
+                       cwd=ENGINE, env={**env(), "APPDOCO_ARTIFACT_ROOT": root},
                        capture_output=True, text=True, encoding="utf-8")
     found = sorted((out / site).rglob("devices_report_*.pdf"))
     status = [ln for ln in r.stdout.splitlines() if "Status:" in ln or "validation" in ln.lower()]

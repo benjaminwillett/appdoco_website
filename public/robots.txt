@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /demo/
 
-Sitemap: https://appopty.com/sitemap.xml
+Sitemap: https://appdoco.com/sitemap.xml

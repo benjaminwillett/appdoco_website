@@ -1,4 +1,4 @@
-"""Browser smoke test for the Appopty site (Playwright + Chromium).
+"""Browser smoke test for the AppDoco site (Playwright + Chromium).
 
     python tests/browser_smoke.py [--base http://127.0.0.1:5090] [--out DIR]
 

@@ -1,4 +1,4 @@
-# Appopty website: deployment guide
+# AppDoco website: deployment guide
 
 This guide describes how to deploy the existing Flask site. Nothing in it has been provisioned or deployed. The hosting provider is the owner's choice: the design runs on any small Linux or Windows server.
 
@@ -19,7 +19,7 @@ Internet ──HTTPS 443──▶ Caddy (TLS, HTTP→HTTPS, compression, access 
 | Host | One small VM: 1 vCPU, 1 GB RAM, 10 GB disk. Linux (Ubuntu/Debian LTS) is preferred; Windows Server works too. | The site is stateless and light: about 10 MB of files and one form endpoint. |
 | WSGI server | **waitress ≥ 3.0.2**, single process, with the trusted-proxy flags | Pure Python, runs on Windows and Linux. A single process keeps the in-memory rate limit shared by every request (gunicorn with several workers would give each worker its own limit). Do not use 3.0.0: CVE-2024-49768 and CVE-2024-49769. |
 | Reverse proxy and TLS | **Caddy 2** | Automatic Let's Encrypt certificates and renewal, HTTP→HTTPS redirect, zstd/gzip. The 6 MB topology demo compresses to about 1.5 MB. Two short config files (`deploy/Caddyfile`). nginx or IIS + ARR work if they are already standard in your environment. |
-| Process supervision | systemd on Linux (`deploy/appopty-site.service`). On Windows, run waitress and Caddy as services (for example with NSSM or `sc.exe` and a wrapper). | Restart on failure and start at boot. |
+| Process supervision | systemd on Linux (`deploy/appdoco-site.service`). On Windows, run waitress and Caddy as services (for example with NSSM or `sc.exe` and a wrapper). | Restart on failure and start at boot. |
 | Headers | Set by the application on every response; Caddy only removes `Server`. | One source of truth: the CSP, the demo sandbox and HSTS are covered by `tests/test_prelaunch.py`. |
 
 **Not recommended for this release:**
@@ -28,32 +28,32 @@ Internet ──HTTPS 443──▶ Caddy (TLS, HTTP→HTTPS, compression, access 
 
 ## 2. Environment variables
 
-They are all documented in `.env.example`. Keep them in `/etc/appopty-site/site.env` on Linux (mode 0600, owned by root) or in the Windows service's environment. **Never deploy a `.env` file inside the site folder.**
+They are all documented in `.env.example`. Keep them in `/etc/appdoco-site/site.env` on Linux (mode 0600, owned by root) or in the Windows service's environment. **Never deploy a `.env` file inside the site folder.**
 
 | Variable | Required | Notes |
 |---|---|---|
-| `APPOPTY_FORM_SECRET` | **Yes** | At least 32 random characters: `python -c "import secrets; print(secrets.token_hex(32))"`. `wsgi.py` refuses to start without it. |
-| `APPOPTY_SMTP_HOST` | For enquiries | Until this is set, the form tells visitors their message was **not** sent (503). |
-| `APPOPTY_SMTP_PORT` | | 587 with `starttls`, 465 with `ssl`. |
-| `APPOPTY_SMTP_SECURITY` | | `starttls` (default), `ssl` or `none`. `none` is only for an unauthenticated internal relay; with a username, `wsgi.py` refuses it. |
-| `APPOPTY_SMTP_USERNAME` / `APPOPTY_SMTP_PASSWORD` | If the provider needs login | Use an app password or SMTP credential scoped to sending only. |
-| `APPOPTY_MAIL_FROM` | With SMTP | An address the provider allows you to send as (SPF/DKIM aligned for your domain). |
-| `APPOPTY_MAIL_TO` | With SMTP | The inbox that receives enquiries. |
-| `APPOPTY_TRUST_PROXY` | **Yes behind Caddy** (`1`) | Use together with waitress's `--trusted-proxy=127.0.0.1 --trusted-proxy-headers="x-forwarded-for x-forwarded-proto x-forwarded-host" --clear-untrusted-proxy-headers` (in `deploy/appopty-site.service`). **waitress removes `X-Forwarded-*` from untrusted peers**: without those flags every visitor appears to be the proxy, the whole site shares one rate limit (5 enquiries per hour) and HSTS is never sent. This was verified locally with Caddy 2.11 and waitress. |
-| `APPOPTY_HSTS_MAX_AGE` | | Default 31536000 (one year), sent on HTTPS responses only. Start with 300 for the first deployment, then raise it. |
+| `APPDOCO_FORM_SECRET` | **Yes** | At least 32 random characters: `python -c "import secrets; print(secrets.token_hex(32))"`. `wsgi.py` refuses to start without it. |
+| `APPDOCO_SMTP_HOST` | For enquiries | Until this is set, the form tells visitors their message was **not** sent (503). |
+| `APPDOCO_SMTP_PORT` | | 587 with `starttls`, 465 with `ssl`. |
+| `APPDOCO_SMTP_SECURITY` | | `starttls` (default), `ssl` or `none`. `none` is only for an unauthenticated internal relay; with a username, `wsgi.py` refuses it. |
+| `APPDOCO_SMTP_USERNAME` / `APPDOCO_SMTP_PASSWORD` | If the provider needs login | Use an app password or SMTP credential scoped to sending only. |
+| `APPDOCO_MAIL_FROM` | With SMTP | An address the provider allows you to send as (SPF/DKIM aligned for your domain). |
+| `APPDOCO_MAIL_TO` | With SMTP | The inbox that receives enquiries. |
+| `APPDOCO_TRUST_PROXY` | **Yes behind Caddy** (`1`) | Use together with waitress's `--trusted-proxy=127.0.0.1 --trusted-proxy-headers="x-forwarded-for x-forwarded-proto x-forwarded-host" --clear-untrusted-proxy-headers` (in `deploy/appdoco-site.service`). **waitress removes `X-Forwarded-*` from untrusted peers**: without those flags every visitor appears to be the proxy, the whole site shares one rate limit (5 enquiries per hour) and HSTS is never sent. This was verified locally with Caddy 2.11 and waitress. |
+| `APPDOCO_HSTS_MAX_AGE` | | Default 31536000 (one year), sent on HTTPS responses only. Start with 300 for the first deployment, then raise it. |
 
 ## 3. First-time setup (Linux example)
 
 ```bash
-sudo useradd --system --home /opt/appopty-site --shell /usr/sbin/nologin appopty
-sudo mkdir -p /opt/appopty-site/releases /etc/appopty-site
-sudo python3 -m venv /opt/appopty-site/venv
-sudo install -m 0600 /dev/null /etc/appopty-site/site.env     # then fill in from .env.example
-sudo cp deploy/appopty-site.service /etc/systemd/system/
+sudo useradd --system --home /opt/appdoco-site --shell /usr/sbin/nologin appdoco
+sudo mkdir -p /opt/appdoco-site/releases /etc/appdoco-site
+sudo python3 -m venv /opt/appdoco-site/venv
+sudo install -m 0600 /dev/null /etc/appdoco-site/site.env     # then fill in from .env.example
+sudo cp deploy/appdoco-site.service /etc/systemd/system/
 sudo cp deploy/Caddyfile /etc/caddy/Caddyfile                # after installing Caddy from its official repository
 ```
 
-DNS (owner action): point `appopty.com` and `www.appopty.com` (A/AAAA records) at the server. Ports 80 and 443 must be reachable so Caddy can obtain certificates. Only 22 (restricted to admin addresses), 80 and 443 should be open. Waitress listens on 127.0.0.1 only.
+DNS (owner action): point `appdoco.com` and `www.appdoco.com` (A/AAAA records) at the server. Ports 80 and 443 must be reachable so Caddy can obtain certificates. Only 22 (restricted to admin addresses), 80 and 443 should be open. Waitress listens on 127.0.0.1 only.
 
 ## 4. Deployment procedure
 
@@ -62,7 +62,7 @@ On the build machine:
 ```bash
 python -m pytest tests                              # all must pass
 python build/make_synthetic_assets.py --stage check --platform <platform checkout>   # only if the assets were rebuilt; must report 0 problems
-python build/package_release.py                     # dist/appopty-site-<timestamp>.zip + .sha256
+python build/package_release.py                     # dist/appdoco-site-<timestamp>.zip + .sha256
 ```
 
 `package_release.py` packages an allowlist only: `server.py`, `wsgi.py`, `requirements.txt` and `public/`. It refuses to build if a private or non-web file would be included. `build/` (including `private_rules.json`), `tests/`, these documents and any `.env` are never packaged.
@@ -70,18 +70,18 @@ python build/package_release.py                     # dist/appopty-site-<timesta
 On the server:
 
 ```bash
-R=/opt/appopty-site/releases/$(date +%Y%m%d-%H%M%S)
-sudo mkdir -p "$R" && sudo unzip -q appopty-site-<timestamp>.zip -d "$R"
-(cd "$R" && sha256sum -c --ignore-missing /path/to/appopty-site-<timestamp>.sha256)
-sudo /opt/appopty-site/venv/bin/pip install -r "$R/requirements.txt"
-sudo -u appopty env $(sudo cat /etc/appopty-site/site.env | xargs) /opt/appopty-site/venv/bin/python -c "import sys; sys.path.insert(0,'$R'); import wsgi"   # configuration check
-sudo ln -sfn "$R" /opt/appopty-site/current
-sudo systemctl daemon-reload && sudo systemctl enable --now appopty-site && sudo systemctl restart appopty-site
+R=/opt/appdoco-site/releases/$(date +%Y%m%d-%H%M%S)
+sudo mkdir -p "$R" && sudo unzip -q appdoco-site-<timestamp>.zip -d "$R"
+(cd "$R" && sha256sum -c --ignore-missing /path/to/appdoco-site-<timestamp>.sha256)
+sudo /opt/appdoco-site/venv/bin/pip install -r "$R/requirements.txt"
+sudo -u appdoco env $(sudo cat /etc/appdoco-site/site.env | xargs) /opt/appdoco-site/venv/bin/python -c "import sys; sys.path.insert(0,'$R'); import wsgi"   # configuration check
+sudo ln -sfn "$R" /opt/appdoco-site/current
+sudo systemctl daemon-reload && sudo systemctl enable --now appdoco-site && sudo systemctl restart appdoco-site
 sudo systemctl reload caddy
 ```
 
 On **Windows**, the steps are the same:
-1. Extract the release into `C:\appopty-site\releases\<timestamp>`.
+1. Extract the release into `C:\appdoco-site\releases\<timestamp>`.
 2. Install the requirements into a venv.
 3. Point the service's working directory at the new release.
 4. Restart the waitress service with the same command line as the Linux unit file, `--trusted-proxy` flags included.
@@ -91,9 +91,9 @@ On **Windows**, the steps are the same:
 Releases are kept side by side, so rollback means pointing at the previous release and restarting:
 
 ```bash
-ls -1 /opt/appopty-site/releases                    # pick the previous release
-sudo ln -sfn /opt/appopty-site/releases/<previous> /opt/appopty-site/current
-sudo systemctl restart appopty-site
+ls -1 /opt/appdoco-site/releases                    # pick the previous release
+sudo ln -sfn /opt/appdoco-site/releases/<previous> /opt/appdoco-site/current
+sudo systemctl restart appdoco-site
 ```
 
 Keep at least the last three releases. The site holds no data (enquiries are only emailed), so rollback never loses anything.
@@ -101,14 +101,14 @@ Keep at least the last three releases. The site holds no data (enquiries are onl
 ## 6. Post-deployment verification
 
 ```bash
-curl -sI https://appopty.com/ | grep -Ei 'strict-transport|content-security|x-frame|x-content-type'
-curl -s  https://appopty.com/healthz                # {"mail_configured": true, "status": "ok"}
-curl -sI http://appopty.com/ | head -1              # 308 redirect to https
+curl -sI https://appdoco.com/ | grep -Ei 'strict-transport|content-security|x-frame|x-content-type'
+curl -s  https://appdoco.com/healthz                # {"mail_configured": true, "status": "ok"}
+curl -sI http://appdoco.com/ | head -1              # 308 redirect to https
 # Proxy headers reach the app: HSTS present above; a 6th test enquiry from one address in an hour gets 429, not the whole site.
-curl -sI https://www.appopty.com/ | grep -i location
-curl -s -o /dev/null -w '%{http_code}\n' https://appopty.com/server.py   # 404
-curl -sI -H 'Accept-Encoding: gzip' https://appopty.com/css/site.css | grep -i content-encoding
-python tests/browser_smoke.py --base https://appopty.com --out smoke_prod   # read-only; submits no enquiry
+curl -sI https://www.appdoco.com/ | grep -i location
+curl -s -o /dev/null -w '%{http_code}\n' https://appdoco.com/server.py   # 404
+curl -sI -H 'Accept-Encoding: gzip' https://appdoco.com/css/site.css | grep -i content-encoding
+python tests/browser_smoke.py --base https://appdoco.com --out smoke_prod   # read-only; submits no enquiry
 ```
 
 Then the owner sends **one real test enquiry** from the live form and confirms it arrives, with Reply-To set to the visitor's address.
@@ -117,7 +117,7 @@ Then the owner sends **one real test enquiry** from the live form and confirms i
 
 - **Logging.** Caddy access logs are JSON and rotated (they contain visitor IP addresses, which the privacy notice should mention). The application logs to the service journal: delivery failures as `enquiry delivery failed: <ExceptionType>`, without visitor details or SMTP server replies.
 - **Monitoring.**
-  - An external uptime check on `https://appopty.com/healthz` that expects `"mail_configured": true`.
+  - An external uptime check on `https://appdoco.com/healthz` that expects `"mail_configured": true`.
   - An alert on `enquiry delivery failed` in the journal.
   - Caddy renews certificates automatically; watch its log for renewal errors.
 - **Backups.** The server holds no data. Keep the release archives and their `.sha256` files, plus a secure copy of the environment values in your password manager or secret store. The asset build machine's `build/private_rules.json` must be backed up **privately**: it is needed to regenerate the images.

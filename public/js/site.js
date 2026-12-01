@@ -1,4 +1,4 @@
-// Appopty marketing site: navigation, lightbox, booking dialog, topology demo and enquiry form.
+// AppDoco marketing site: navigation, lightbox, booking dialog, topology demo and enquiry form.
 (function () {
   "use strict";
 
@@ -279,7 +279,7 @@
     if (!stage || stage.querySelector("iframe")) return;
     var frame = document.createElement("iframe");
     frame.src = "/demo/topology.html";
-    frame.title = "Interactive Appopty topology map of the synthetic Riverside Technology Group network";
+    frame.title = "Interactive AppDoco topology map of the synthetic Riverside Technology Group network";
     frame.setAttribute("sandbox", "allow-scripts");
     frame.setAttribute("referrerpolicy", "no-referrer");
     var overlay = $(".topology-overlay", stage);

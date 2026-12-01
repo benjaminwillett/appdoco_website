@@ -1,4 +1,4 @@
-"""Appopty marketing site: static files plus the enquiry endpoint.
+"""AppDoco marketing site: static files plus the enquiry endpoint.
 
 Only the public/ directory is served. Enquiries are delivered by SMTP using
 settings from the environment (see .env.example). When SMTP is not configured
@@ -30,8 +30,8 @@ from werkzeug.exceptions import HTTPException
 
 PUBLIC = Path(__file__).resolve().parent / "public"
 # The one downloadable document: the reviewed synthetic sample report.
-SAMPLE_REPORT = "samples/Appopty_Sample_Network_As-Built_Report.pdf"
-log = logging.getLogger("appopty_site")
+SAMPLE_REPORT = "samples/AppDoco_Sample_Network_As-Built_Report.pdf"
+log = logging.getLogger("appdoco_site")
 
 ENQUIRY_TYPES = {
     "assessment": "Request a network assessment",
@@ -81,16 +81,16 @@ DEMO_CSP = (
 
 def env_config() -> dict:
     return dict(
-        FORM_SECRET=os.environ.get("APPOPTY_FORM_SECRET", ""),
-        SMTP_HOST=os.environ.get("APPOPTY_SMTP_HOST", ""),
-        SMTP_PORT=int(os.environ.get("APPOPTY_SMTP_PORT", "587")),
-        SMTP_USERNAME=os.environ.get("APPOPTY_SMTP_USERNAME", ""),
-        SMTP_PASSWORD=os.environ.get("APPOPTY_SMTP_PASSWORD", ""),
-        SMTP_SECURITY=os.environ.get("APPOPTY_SMTP_SECURITY", "starttls").strip().lower(),
-        MAIL_FROM=os.environ.get("APPOPTY_MAIL_FROM", ""),
-        MAIL_TO=os.environ.get("APPOPTY_MAIL_TO", ""),
-        HSTS_MAX_AGE=int(os.environ.get("APPOPTY_HSTS_MAX_AGE", "31536000")),
-        TRUST_PROXY=os.environ.get("APPOPTY_TRUST_PROXY") == "1",
+        FORM_SECRET=os.environ.get("APPDOCO_FORM_SECRET", ""),
+        SMTP_HOST=os.environ.get("APPDOCO_SMTP_HOST", ""),
+        SMTP_PORT=int(os.environ.get("APPDOCO_SMTP_PORT", "587")),
+        SMTP_USERNAME=os.environ.get("APPDOCO_SMTP_USERNAME", ""),
+        SMTP_PASSWORD=os.environ.get("APPDOCO_SMTP_PASSWORD", ""),
+        SMTP_SECURITY=os.environ.get("APPDOCO_SMTP_SECURITY", "starttls").strip().lower(),
+        MAIL_FROM=os.environ.get("APPDOCO_MAIL_FROM", ""),
+        MAIL_TO=os.environ.get("APPDOCO_MAIL_TO", ""),
+        HSTS_MAX_AGE=int(os.environ.get("APPDOCO_HSTS_MAX_AGE", "31536000")),
+        TRUST_PROXY=os.environ.get("APPDOCO_TRUST_PROXY") == "1",
     )
 
 
@@ -98,16 +98,16 @@ def production_problems(config: dict) -> list[str]:
     """What stops this configuration being used in production (empty when it is fine)."""
     problems = []
     if len(config.get("FORM_SECRET") or "") < 32:
-        problems.append("APPOPTY_FORM_SECRET must be set to a random value of at least 32 characters "
+        problems.append("APPDOCO_FORM_SECRET must be set to a random value of at least 32 characters "
                         "(it signs form tokens and must be the same for every worker)")
     if config.get("SMTP_SECURITY") not in SMTP_SECURITY:
-        problems.append(f"APPOPTY_SMTP_SECURITY must be one of {', '.join(SMTP_SECURITY)}")
+        problems.append(f"APPDOCO_SMTP_SECURITY must be one of {', '.join(SMTP_SECURITY)}")
     if config.get("SMTP_SECURITY") == "none" and config.get("SMTP_USERNAME"):
-        problems.append("APPOPTY_SMTP_SECURITY=none would send the SMTP password unencrypted")
+        problems.append("APPDOCO_SMTP_SECURITY=none would send the SMTP password unencrypted")
     if config.get("SMTP_HOST") and not (config.get("MAIL_FROM") and config.get("MAIL_TO")):
-        problems.append("APPOPTY_MAIL_FROM and APPOPTY_MAIL_TO are required when APPOPTY_SMTP_HOST is set")
+        problems.append("APPDOCO_MAIL_FROM and APPDOCO_MAIL_TO are required when APPDOCO_SMTP_HOST is set")
     if config.get("SMTP_USERNAME") and not config.get("SMTP_PASSWORD"):
-        problems.append("APPOPTY_SMTP_PASSWORD is empty but APPOPTY_SMTP_USERNAME is set")
+        problems.append("APPDOCO_SMTP_PASSWORD is empty but APPDOCO_SMTP_USERNAME is set")
     return problems
 
 
@@ -214,7 +214,7 @@ def create_app(config: dict | None = None) -> Flask:
         if request.path.startswith("/api/"):
             return jsonify(ok=False, message=exc.name), exc.code
         return (f"<!doctype html><meta charset=utf-8><title>{exc.code} {exc.name}</title>"
-                f"<h1>{exc.name}</h1><p><a href=\"/\">Appopty home</a></p>"), exc.code
+                f"<h1>{exc.name}</h1><p><a href=\"/\">AppDoco home</a></p>"), exc.code
 
     @app.errorhandler(Exception)
     def server_error(exc: Exception):
@@ -239,7 +239,7 @@ def create_app(config: dict | None = None) -> Flask:
     @app.post("/api/enquiry")
     def enquiry():
         if cross_site():
-            return jsonify(ok=False, message="Enquiries must be sent from the Appopty website."), 403
+            return jsonify(ok=False, message="Enquiries must be sent from the AppDoco website."), 403
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
             data = request.form.to_dict()
@@ -295,7 +295,7 @@ def create_app(config: dict | None = None) -> Flask:
 
         kind = ENQUIRY_TYPES[values["enquiry_type"]]
         msg = EmailMessage()
-        msg["Subject"] = f"Appopty enquiry: {kind} from {values['company']}"[:200]
+        msg["Subject"] = f"AppDoco enquiry: {kind} from {values['company']}"[:200]
         msg["From"] = app.config["MAIL_FROM"] or "website@example.invalid"   # tests only: SENDER set
         msg["To"] = app.config["MAIL_TO"] or "enquiries@example.invalid"
         msg["Reply-To"] = values["email"]
